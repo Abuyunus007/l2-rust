@@ -195,8 +195,9 @@ pub fn server_list_type_id(value: &str) -> i32 {
 }
 
 impl ServerRest {
-    /// Reads the keys like `ServerConfig.load()`. `config_dir` is where `chatfilter.txt` is.
-    pub fn from_ini(ini: &IniFile, config_dir: &Path) -> Self {
+    /// Reads the keys like `ServerConfig.load()`. `config_dir` is where `chatfilter.txt` is;
+    /// `None` reads no filter (when only the key defaults are wanted).
+    pub fn from_ini(ini: &IniFile, config_dir: Option<&Path>) -> Self {
         let root = |key: &str, default: &str| ini.get_string(key, default).replace('\\', "/");
         Self {
             datapack_root: root("DatapackRoot", "."),
@@ -208,7 +209,8 @@ impl ServerRest {
                 .collect(),
             server_restart_days: numeric_list(java_trim(&ini.get_string("ServerRestartDays", "")), ','),
             precautionary_restart_delay: ini.get_int("PrecautionaryRestartDelay", 60).wrapping_mul(1000),
-            filter_list: load_chat_filter(&config_dir.join(CHAT_FILTER_FILE)),
+            filter_list: config_dir
+                .map_or_else(Vec::new, |dir| load_chat_filter(&dir.join(CHAT_FILTER_FILE))),
         }
     }
 }
@@ -275,7 +277,7 @@ impl DevelopmentManual {
 impl Default for DevelopmentManual {
     /// Every key missing: the default text is empty, which `split` turns into the set `{""}`.
     fn default() -> Self {
-        Self::from_ini(&IniFile::empty("Development.ini"))
+        Self::from_ini(&IniFile::silent("Development.ini"))
     }
 }
 
@@ -394,7 +396,7 @@ impl FloodProtectorManual {
 
 impl Default for FloodProtectorManual {
     fn default() -> Self {
-        Self::from_ini(&IniFile::empty("FloodProtector.ini"))
+        Self::from_ini(&IniFile::silent("FloodProtector.ini"))
     }
 }
 
@@ -489,9 +491,13 @@ impl GeneralManual {
     pub fn from_ini(ini: &IniFile) -> Self {
         let mut ban_chat_channels: Vec<String> = Vec::new();
         let text = ini.get_string("BanChatChannels", "GENERAL;SHOUT;WORLD;TRADE;HERO_VOICE");
+        // Java's own default names WORLD, which H5 does not have: only the file's names are reported.
+        let from_file = ini.contains_key("BanChatChannels");
         for name in java_split(java_trim(&text), ';') {
             if chat_type_client_id(name).is_none() {
-                warn!("BanChatChannels: \"{name}\" is not a chat type; skipped.");
+                if from_file {
+                    warn!("BanChatChannels: \"{name}\" is not a chat type; skipped.");
+                }
             } else if !ban_chat_channels.iter().any(|known| known == name) {
                 ban_chat_channels.push(name.to_owned());
             }
@@ -531,7 +537,7 @@ impl GeneralManual {
 
 impl Default for GeneralManual {
     fn default() -> Self {
-        Self::from_ini(&IniFile::empty("General.ini"))
+        Self::from_ini(&IniFile::silent("General.ini"))
     }
 }
 
@@ -564,7 +570,7 @@ impl GeoEngineManual {
 
 impl Default for GeoEngineManual {
     fn default() -> Self {
-        Self::from_ini(&IniFile::empty("GeoEngine.ini"), ".")
+        Self::from_ini(&IniFile::silent("GeoEngine.ini"), ".")
     }
 }
 
@@ -586,7 +592,7 @@ impl GraciaSeedsManual {
 
 impl Default for GraciaSeedsManual {
     fn default() -> Self {
-        Self::from_ini(&IniFile::empty("GraciaSeeds.ini"))
+        Self::from_ini(&IniFile::silent("GraciaSeeds.ini"))
     }
 }
 
@@ -609,7 +615,7 @@ impl IdManagerManual {
 
 impl Default for IdManagerManual {
     fn default() -> Self {
-        Self::from_ini(&IniFile::empty("IdManager.ini"))
+        Self::from_ini(&IniFile::silent("IdManager.ini"))
     }
 }
 
@@ -667,7 +673,7 @@ impl NpcRest {
 
 impl Default for NpcRest {
     fn default() -> Self {
-        Self::from_ini(&IniFile::empty("NPC.ini"))
+        Self::from_ini(&IniFile::silent("NPC.ini"))
     }
 }
 
@@ -739,7 +745,7 @@ impl OlympiadManual {
 
 impl Default for OlympiadManual {
     fn default() -> Self {
-        Self::from_ini(&IniFile::empty("Olympiad.ini"))
+        Self::from_ini(&IniFile::silent("Olympiad.ini"))
     }
 }
 
@@ -884,7 +890,7 @@ impl PlayerRest {
 
 impl Default for PlayerRest {
     fn default() -> Self {
-        Self::from_ini(&IniFile::empty("Player.ini"))
+        Self::from_ini(&IniFile::silent("Player.ini"))
     }
 }
 
@@ -947,7 +953,7 @@ impl PvpManual {
 
 impl Default for PvpManual {
     fn default() -> Self {
-        Self::from_ini(&IniFile::empty("PVP.ini"))
+        Self::from_ini(&IniFile::silent("PVP.ini"))
     }
 }
 
@@ -1058,8 +1064,8 @@ pub struct CoreManual {
 }
 
 impl CoreManual {
-    /// Reads every group. `config_dir` is where `chatfilter.txt` is.
-    pub fn from_inis(inis: &CoreInis<'_>, config_dir: &Path) -> Self {
+    /// Reads every group. `config_dir` is where `chatfilter.txt` is (`None`: no filter).
+    pub fn from_inis(inis: &CoreInis<'_>, config_dir: Option<&Path>) -> Self {
         let server = ServerRest::from_ini(inis.server, config_dir);
         Self {
             geo_engine: GeoEngineManual::from_ini(inis.geo_engine, &server.datapack_root),
@@ -1119,7 +1125,7 @@ mod tests {
     #[test]
     fn server_defaults_and_values() {
         let dir = tempfile::tempdir().unwrap();
-        let defaults = ServerRest::from_ini(&empty(), dir.path());
+        let defaults = ServerRest::from_ini(&empty(), Some(dir.path()));
         assert_eq!(defaults, ServerRest::default());
         assert_eq!(defaults.server_list_type, 0x40);
 
@@ -1134,7 +1140,7 @@ mod tests {
                   ServerRestartSchedule = 04:00,16:30\nServerRestartDays = 1,x,3,,7\n\
                   PrecautionaryRestartDelay = 5\n",
             ),
-            dir.path(),
+            Some(dir.path()),
         );
         assert_eq!(server.datapack_root, "../data");
         assert_eq!(server.script_root, "scripts");

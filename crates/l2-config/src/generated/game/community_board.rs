@@ -88,6 +88,6 @@ impl CommunityBoardConfig {
 impl Default for CommunityBoardConfig {
     /// Every key missing: the Java defaults.
     fn default() -> Self {
-        Self::from_ini(&IniFile::empty(Self::FILE))
+        Self::from_ini(&IniFile::silent(Self::FILE))
     }
 }

@@ -57,6 +57,8 @@ pub struct IniFile {
     values: BTreeMap<String, String>,
     /// Set by [`IniFile::recording`] only: collects the default of every key that is asked for.
     recorder: Option<Arc<Mutex<BTreeMap<String, String>>>>,
+    /// Set by [`IniFile::silent`] only: missing keys are not logged.
+    silent: bool,
 }
 
 impl IniFile {
@@ -117,7 +119,16 @@ impl IniFile {
             name: name.into(),
             values: BTreeMap::new(),
             recorder: None,
+            silent: false,
         }
+    }
+
+    /// An empty `IniFile` whose getters return their defaults without logging. For the
+    /// `Default` impls of the config structs: no file was read, so "not found" would be a lie.
+    pub fn silent(name: impl Into<String>) -> Self {
+        let mut file = Self::empty(name);
+        file.silent = true;
+        file
     }
 
     /// An empty `IniFile` that remembers the default of every key a getter asks for (as text),
@@ -138,7 +149,11 @@ impl IniFile {
         }
     }
 
+    /// Records `default` when recording. True when the missing key must not be logged.
     fn record_default(&self, key: &str, default: &dyn Display) -> bool {
+        if self.silent {
+            return true;
+        }
         let Some(map) = &self.recorder else { return false };
         if let Ok(mut map) = map.lock() {
             map.entry(key.to_owned()).or_insert_with(|| default.to_string());

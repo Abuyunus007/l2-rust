@@ -139,7 +139,7 @@ impl GameConfig {
                 pvp: &pvp_ini,
                 rates: &rates_ini,
             },
-            config_dir,
+            Some(config_dir),
         );
         manual.custom_misc = crate::game_manual_custom_misc::CustomMiscManual::from_inis(
             &IniFile::load(config_dir.join(ScreenWelcomeMessageConfig::FILE))?,

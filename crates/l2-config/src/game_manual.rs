@@ -163,7 +163,7 @@ impl ServerManual {
 impl Default for ServerManual {
     /// Every key missing: the Java defaults.
     fn default() -> Self {
-        Self::from_ini(&IniFile::empty("Server.ini"))
+        Self::from_ini(&IniFile::silent("Server.ini"))
     }
 }
 
@@ -207,7 +207,7 @@ impl PlayerManual {
 impl Default for PlayerManual {
     /// Every key missing: the Java defaults.
     fn default() -> Self {
-        Self::from_ini(&IniFile::empty("Player.ini"))
+        Self::from_ini(&IniFile::silent("Player.ini"))
     }
 }
 
@@ -233,7 +233,7 @@ impl NpcManual {
 impl Default for NpcManual {
     /// Every key missing: the Java defaults.
     fn default() -> Self {
-        Self::from_ini(&IniFile::empty("NPC.ini"))
+        Self::from_ini(&IniFile::silent("NPC.ini"))
     }
 }
 

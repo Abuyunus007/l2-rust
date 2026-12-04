@@ -200,7 +200,7 @@ impl RiftInvasionConfig {
 
 impl Default for RiftInvasionConfig {
     fn default() -> Self {
-        Self::from_ini(&IniFile::empty(L2rConfig::FILE))
+        Self::from_ini(&IniFile::silent(L2rConfig::FILE))
     }
 }
 
@@ -226,7 +226,7 @@ impl L2rConfig {
 impl Default for L2rConfig {
     /// Every key missing: the defaults of the file.
     fn default() -> Self {
-        Self::from_ini(&IniFile::empty(Self::FILE))
+        Self::from_ini(&IniFile::silent(Self::FILE))
     }
 }
 
@@ -278,7 +278,7 @@ impl LoginL2rConfig {
 
 impl Default for LoginL2rConfig {
     fn default() -> Self {
-        Self::from_ini(&IniFile::empty(Self::FILE))
+        Self::from_ini(&IniFile::silent(Self::FILE))
     }
 }
 

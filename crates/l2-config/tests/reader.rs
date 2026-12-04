@@ -156,3 +156,20 @@ fn warning_texts_match_java() {
     let out = logged(|| assert_eq!(file.get_string("E", "x"), "Blue"));
     assert!(out.is_empty(), "{out}");
 }
+
+#[test]
+fn defaults_of_the_config_structs_log_nothing() {
+    // `Default` and the editor's defaults read no file, so they must not report missing keys
+    // (or a missing chatfilter.txt): that flooded the startup log with false alarms.
+    let out = logged(|| {
+        let _ = l2_config::GameConfig::default();
+        let _ = l2_config::defaults::java_defaults(l2_config::defaults::Side::Game, "Server.ini");
+    });
+    assert!(out.is_empty(), "{out}");
+
+    // A real empty file still warns per missing key.
+    let out = logged(|| assert_eq!(IniFile::empty("A.ini").get_int("K", 1), 1));
+    assert!(out.contains("Config 'K' not found in file 'A.ini'"), "{out}");
+    let out = logged(|| assert_eq!(IniFile::silent("A.ini").get_int("K", 1), 1));
+    assert!(out.is_empty(), "{out}");
+}

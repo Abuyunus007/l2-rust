@@ -6,7 +6,6 @@
 //! the file's own comment, see [`default_for`].
 
 use std::collections::BTreeMap;
-use std::path::Path;
 
 use crate::game::*;
 use crate::game_manual::GameManual;
@@ -169,7 +168,7 @@ fn game_defaults(rel_file: &str) -> BTreeMap<String, String> {
     );
     // `GameManual` can fail on a bad default only; ignore, the recorded keys are still there.
     let _ = GameManual::from_inis(&server, &player, &npc, &faction);
-    // A folder that does not exist: the chat filter is then simply empty.
+    // No folder: the chat filter is not a key, so no file is read.
     let _ = CoreManual::from_inis(
         &CoreInis {
             server: &server,
@@ -186,7 +185,7 @@ fn game_defaults(rel_file: &str) -> BTreeMap<String, String> {
             pvp: &pvp,
             rates: &rates,
         },
-        Path::new("."),
+        None,
     );
 
     // The recorders share one map with the clone `rec` handed out for `rel_file`.

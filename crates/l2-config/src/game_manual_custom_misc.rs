@@ -69,7 +69,7 @@ impl CustomMiscManual {
 impl Default for CustomMiscManual {
     /// Every key missing: the Java defaults.
     fn default() -> Self {
-        let empty = IniFile::empty("Custom");
+        let empty = IniFile::silent("Custom");
         Self::from_inis(&empty, &empty, &empty, &empty, &empty)
     }
 }
